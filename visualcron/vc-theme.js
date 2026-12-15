@@ -34,7 +34,7 @@ try {
   var TAG = 'vc';
 
   /* Section order and headings. A course is placed by its "section:<key>" tag.
-     Courses without one go under "More courses" at the end. */
+     Courses without one go under "Courses" at the end. */
   var SECTIONS = [
     { key: 'start',         title: 'Start here',                 lead: 'Install VisualCron, learn the client, and build your first job.' },
     { key: 'jobs',          title: 'Jobs, tasks and flow',       lead: 'Tasks, conditions, variables and how output moves between them.' },
@@ -47,7 +47,7 @@ try {
     { key: 'admin',         title: 'Servers and administration', lead: 'Load balancing, remote servers, users and permissions.' },
     { key: 'troubleshoot',  title: 'Logging and troubleshooting', lead: 'Find the log, read it, and fix the job.' }
   ];
-  var FALLBACK_SECTION = { key: '_other', title: 'More courses', lead: '' };
+  var FALLBACK_SECTION = { key: '_other', title: 'Courses', lead: '' };
 
   /* Icon per section, from assets/icons (VisualCron's own artwork). ICON_BASE is the hosted folder. */
   var ICON_BASE = 'embedded'; /* icons below are data URIs */
@@ -316,23 +316,12 @@ try {
   /* Built-in picks, used only until the first course carries the matching tag.
      Once any course is tagged vcessential (or vcrole:<key>), the tags take over
      and these lists are ignored. */
-  var ESSENTIALS = ['meet-visualcron', 'visualcron-how-to-freshly-install-visualcron', 'visualcron-main-window'];
+  var ESSENTIALS = ['introduction-to-visualcron', 'getting-started-licensing', 'file-tasks'];
 
   /* Roles: key (used in the vcrole:<key> tag), icon (a section key), card text. */
-  var ROLES = [
-    { key: 'evaluate', icon: 'start', title: 'I’m evaluating VisualCron',
-      courses: ['meet-visualcron', 'visualcron-main-window', 'visualcron-how-to-freshly-install-visualcron', 'visualcron-how-to-register-an-account-via-the-website'] },
-    { key: 'builder', icon: 'jobs', title: 'I build and schedule jobs',
-      courses: ['visualcron-tutorial-how-to-add-a-new-task', 'visualcron-variables', 'visualcron-flow-tab-and-task-control', 'visualcron-how-to-set-up-event-and-timed-triggers', 'visualcron-tutorial-how-to-set-file-arrival-triggers', 'visualcron-how-to-set-up-time-exceptions'] },
-    { key: 'integrate', icon: 'connections', title: 'I connect VisualCron to other systems',
-      courses: ['visualcron-how-to-set-up-a-o365-connection', 'visualcron-how-to-set-up-a-sql-connection', 'visualcron-how-to-set-up-a-slack-connection', 'visualcron-tutorial-how-to-set-file-arrival-triggers'] },
-    { key: 'alerts', icon: 'notifications', title: 'I need to know when jobs run or fail',
-      courses: ['visualcron-how-to-set-up-a-slack-connection', 'visualcron-how-to-set-up-a-o365-connection', 'visualcron-flow-tab-and-task-control'] },
-    { key: 'banking', icon: 'troubleshoot', title: 'I run automation at a bank or credit union',
-      courses: ['visualcron-tutorial-how-to-set-file-arrival-triggers', 'visualcron-how-to-set-up-time-exceptions', 'visualcron-how-to-set-up-event-and-timed-triggers', 'visualcron-how-to-set-up-a-sql-connection', 'visualcron-flow-tab-and-task-control', 'visualcron-how-to-set-up-a-o365-connection'] },
-    { key: 'accounts', icon: 'admin', title: 'I manage our account, users and licenses',
-      courses: ['visualcron-how-to-register-an-account-via-the-website', 'visualcron-how-to-invite-users-to-the-online-account', 'visualcron-how-to-renew-your-license'] }
-  ];
+  /* Empty since the Academy went live (15 Dec 2026): the role cards listed the PoC courses,
+     which are gone. Add a role back as { key, icon, title, courses: [slugs] }. */
+  var ROLES = [];
 
   var bySlug = {};
   tiles.forEach(function (t) { bySlug[t.getAttribute('data-course')] = t; });
@@ -562,8 +551,8 @@ try {
     h.id = 'vc-start-title';
     intro.appendChild(h);
     intro.appendChild(el('p', 'vc-start__lead', 'New to VisualCron? Begin with these short courses.'));
-    var more = el('a', 'vc-btn vc-btn--secondary', 'View all Start here courses');
-    more.href = subjectHref('start');
+    var more = el('a', 'vc-btn vc-btn--secondary', 'View all courses');
+    more.href = '#all';
     intro.appendChild(more);
     var picks = el('div', 'vc-start__grid');
     essentials.forEach(function (t) { picks.appendChild(clone(t)); });
