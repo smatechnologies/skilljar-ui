@@ -305,6 +305,31 @@ try {
   /* Everything site-specific comes from the site settings (see above). */
   var CT = window.CT;
   if (!CT) return;
+
+  /* Site search (17 Dec 2026). Skilljar shows search results in its own grid
+     (#catalog-courses) and marks a search with the class "search" on .top-row:
+     already there when the address has ?q=, added live as someone types in the
+     header box, removed when the search is cleared. While a search runs the
+     page carries body.ct-search: the styles then show Skilljar's grid and hide
+     what this code builds. A search that is on when the page loads builds
+     nothing below the card labels. A search that ends reloads the page, so the
+     home page and its Featured row come back clean. */
+  function searchClass() { return !!document.querySelector('.top-row.search'); }
+  var searchOn = searchClass() || /[?&]q=[^&]/.test(window.location.search);
+  if (searchOn) document.body.classList.add('ct-search');
+  if (window.MutationObserver) {
+    var searchWas = searchClass();
+    var searchWatch = new MutationObserver(function () {
+      var now = searchClass();
+      if (now === searchWas) return;
+      searchWas = now;
+      /* no reload when a search starts: people are still typing */
+      if (now) document.body.classList.add('ct-search'); else window.location.reload();
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.top-row'), function (row) {
+      searchWatch.observe(row, { attributes: true, attributeFilter: ['class'] });
+    });
+  }
   var TAG = ''; /* Learning's own Skilljar tags as they are, with no site word in front (Mark, 6 Oct) */
   /* Home page sections from the control panel: on/off, order, title, intro line. */
   var SEC = {};
@@ -429,6 +454,10 @@ try {
       farea.appendChild(fbox);
     }
   });
+
+  /* Site search: with a search on, Skilljar's own grid shows the results, so
+     nothing else is built (17 Dec 2026). */
+  if (searchOn) return;
 
   /* 4: "Featured Courses" carousel directly under the hero, driven by a
      "featured" tag. Tag a course and it joins the row; remove the tag and it
@@ -723,6 +752,8 @@ try {
     if (role) view = { icon: role.icon, title: role.title, lead: 'Courses picked for this role.', list: roleCourses(role) };
   }
   window.addEventListener('hashchange', function () {
+    /* Skilljar's Paths / Courses / Lessons search filters change the hash too (17 Dec 2026) */
+    if (document.body.classList.contains('ct-search')) return;
     if (/^#(all|subject-|role-|format-)/.test(window.location.hash) || document.body.classList.contains('ct-view')) window.location.reload();
   });
 

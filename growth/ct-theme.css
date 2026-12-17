@@ -1392,6 +1392,28 @@ body.ct-view .ct-hero { display: none !important; }
 body.ct-view #catalog-content { padding-top: 0; }
 .ct-home { display: block; }
 
+/* Site search (17 Dec 2026). Skilljar shows search results in its own grid,
+   #catalog-courses, which the rules above hide on the home page and in the
+   views. The code adds body.ct-search while a search runs: what the theme
+   built goes, and Skilljar's grid shows. */
+body.ct-search .ct-featured,
+body.ct-search .ct-home,
+body.ct-search .ct-subhero,
+body.ct-search .ct-view__body,
+body.ct-search .ct-hero { display: none !important; }
+/* html in front so this wins over the ct-home-on and ct-view rules above */
+html body.ct-search #catalog-courses { display: grid !important; }
+/* The spacing the home page and the views take away, back for the results */
+html body.ct-search #skilljar-content #catalog-content { padding-top: 32px !important; padding-bottom: 48px !important; }
+/* Skilljar hides tiles that don't match (.not-found, .filtered) and its search
+   templates (.search-only), and shows the templates that match. The grid rule
+   "#catalog-courses a.coursebox-container { display: block !important }" beat
+   all of that, so the same rules are set again here, above it. */
+#catalog-content a.coursebox-container.not-found,
+#catalog-content a.coursebox-container.filtered,
+#catalog-courses a.coursebox-container.search-only { display: none !important; }
+body.ct-search #catalog-courses a.coursebox-container.search-only:not(.not-found):not(.filtered) { display: block !important; }
+
 /* Looking for a place to start? */
 .ct-start {
   display: grid;
