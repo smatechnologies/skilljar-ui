@@ -1413,6 +1413,15 @@ html body.ct-search #skilljar-content #catalog-content { padding-top: 32px !impo
 #catalog-content a.coursebox-container.filtered,
 #catalog-courses a.coursebox-container.search-only { display: none !important; }
 body.ct-search #catalog-courses a.coursebox-container.search-only:not(.not-found):not(.filtered) { display: block !important; }
+/* Search results keep the normal card (18 Dec 2026). In a search Skilljar lays
+   each tile out as a row: image floated left, text beside it, a scroll bar
+   inside the tile. In the 280px grid columns that squashed the cards, so the
+   card layout is put back: image on top, full width, text under it, no scroll. */
+body.ct-search #catalog-courses a.coursebox-container { overflow: hidden !important; max-height: none !important; min-height: 0 !important; float: none !important; }
+body.ct-search #catalog-courses a.coursebox-container .coursebox-image { float: none !important; display: block !important; width: 100% !important; max-width: none !important; margin: 0 !important; }
+body.ct-search #catalog-courses a.coursebox-container .coursebox-text,
+body.ct-search #catalog-courses a.coursebox-container .coursebox-text-description { float: none !important; clear: both !important; width: auto !important; max-width: 100% !important; height: auto !important; max-height: none !important; margin-left: 0 !important; margin-right: 0 !important; box-sizing: border-box !important; }
+body.ct-search #catalog-courses a.coursebox-container .coursebox-text-description { display: -webkit-box !important; -webkit-line-clamp: 3 !important; -webkit-box-orient: vertical !important; overflow: hidden !important; }
 
 /* Looking for a place to start? */
 .ct-start {
