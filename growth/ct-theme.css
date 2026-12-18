@@ -1422,6 +1422,20 @@ body.ct-search #catalog-courses a.coursebox-container .coursebox-image { float: 
 body.ct-search #catalog-courses a.coursebox-container .coursebox-text,
 body.ct-search #catalog-courses a.coursebox-container .coursebox-text-description { float: none !important; clear: both !important; width: auto !important; max-width: 100% !important; height: auto !important; max-height: none !important; margin-left: 0 !important; margin-right: 0 !important; box-sizing: border-box !important; }
 body.ct-search #catalog-courses a.coursebox-container .coursebox-text-description { display: -webkit-box !important; -webkit-line-clamp: 3 !important; -webkit-box-orient: vertical !important; overflow: hidden !important; }
+/* Course images fill the card in a search too (18 Dec 2026): Skilljar's search
+   styles left them at their own width, centred, with a pale band each side.
+   Lesson results (.search-only) have no image, only Skilljar's icon, left as it is. */
+body.ct-search #catalog-courses a.coursebox-container:not(.search-only) .coursebox-image img { display: block !important; width: 100% !important; max-width: none !important; height: 100% !important; object-fit: cover !important; margin: 0 !important; }
+/* Lesson results take their course's image (18 Dec 2026): the code adds it as
+   img.ct-lesson-img over Skilljar's lesson icon. No course image, the icon stays. */
+body.ct-search #catalog-courses a.coursebox-container.search-only .coursebox-image { position: relative !important; }
+body.ct-search #catalog-courses a.coursebox-container.search-only .coursebox-image img.ct-lesson-img { position: absolute !important; top: 0 !important; left: 0 !important; z-index: 1; display: block !important; width: 100% !important; max-width: none !important; height: 100% !important; object-fit: cover !important; margin: 0 !important; }
+/* Price or Start button and the callout stay along the bottom of the card in a
+   search, as on the normal cards (18 Dec 2026) */
+body.ct-search #catalog-courses a.coursebox-container .storefront-price { position: absolute !important; left: 16px !important; right: auto !important; top: auto !important; bottom: 16px !important; float: none !important; width: auto !important; margin: 0 !important; }
+body.ct-search #catalog-courses a.coursebox-container .coursebox-callout { position: absolute !important; right: 16px !important; left: auto !important; top: auto !important; bottom: 16px !important; float: none !important; width: auto !important; margin: 0 !important; }
+body.ct-search #catalog-courses a.coursebox-container.ct-card .storefront-price { left: 24px !important; bottom: 20px !important; }
+body.ct-search #catalog-courses a.coursebox-container.ct-card .coursebox-callout { right: 24px !important; bottom: 20px !important; }
 
 /* Looking for a place to start? */
 .ct-start {
