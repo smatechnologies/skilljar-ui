@@ -124,6 +124,17 @@ try {
   function searchClass() { return !!document.querySelector('.top-row.search'); }
   var searchOn = searchClass() || /[?&]q=[^&]/.test(window.location.search);
   if (searchOn) document.body.classList.add('ct-search');
+  /* Lessons stay out of the results (Roy, 18 Dec 2026): the styles keep
+     Skilljar's lesson tiles hidden, and this hides its "Lessons (n)" filter
+     box, found by its wording because it has no name of its own to go by. */
+  function hideLessonsBox() {
+    Array.prototype.forEach.call(document.querySelectorAll('body *'), function (n) {
+      if (n.querySelectorAll('*').length > 6 || !/^Lessons\s*\(\d+\)$/.test(n.textContent.replace(/\s+/g, ' ').trim())) return;
+      if (n.closest('#catalog-courses')) return;
+      n.style.setProperty('display', 'none', 'important');
+    });
+  }
+  if (searchOn) { hideLessonsBox(); setTimeout(hideLessonsBox, 400); }
   if (window.MutationObserver) {
     var searchWas = searchClass();
     var searchWatch = new MutationObserver(function () {
@@ -131,7 +142,7 @@ try {
       if (now === searchWas) return;
       searchWas = now;
       /* no reload when a search starts: people are still typing */
-      if (now) document.body.classList.add('ct-search'); else window.location.reload();
+      if (now) { document.body.classList.add('ct-search'); hideLessonsBox(); setTimeout(hideLessonsBox, 400); } else window.location.reload();
     });
     Array.prototype.forEach.call(document.querySelectorAll('.top-row'), function (row) {
       searchWatch.observe(row, { attributes: true, attributeFilter: ['class'] });
@@ -278,54 +289,6 @@ try {
       farea.appendChild(fbox);
     }
   });
-
-  /* Lesson results in a search (18 Dec 2026). Skilljar shows a lesson as a tile
-     with a type icon and "Part of: <course>". The tile takes its course's
-     image, found by the course address at the start of the lesson's link, or
-     by the course title after "Part of:". No course image found: the icon
-     stays. Its Start button gets the same look as on the course cards.
-     Skilljar rewrites these tiles on every key press, so this runs again a
-     moment after the grid changes. */
-  function lessonImages() {
-    if (!document.body.classList.contains('ct-search')) return;
-    function firstPart(a) { return (a.getAttribute('href') || '').replace(/^[a-z]+:\/\/[^\/]+/i, '').split(/[\/?#]/).filter(Boolean)[0] || ''; }
-    function plain(s) { return String(s || '').toLowerCase().replace(/\s+/g, ' ').trim(); }
-    var bySlug = {}, byTitle = [];
-    Array.prototype.forEach.call(grid.querySelectorAll('a.coursebox-container:not(.search-only)'), function (t) {
-      var im = t.querySelector('.coursebox-image img'), src = im && (im.getAttribute('src') || '').trim();
-      if (!src) return;
-      [slugOf(t), firstPart(t)].forEach(function (k) { if (k && !bySlug[k]) bySlug[k] = src; });
-      var title = plain((t.querySelector('.coursebox-text') || {}).textContent);
-      if (title) byTitle.push({ title: title, src: src });
-    });
-    byTitle.sort(function (a, b) { return b.title.length - a.title.length; });
-    Array.prototype.forEach.call(grid.querySelectorAll('a.coursebox-container.search-only'), function (l) {
-      var area = l.querySelector('.coursebox-image');
-      if (!area) return;
-      var src = bySlug[firstPart(l)] || '';
-      if (!src) {
-        var text = plain(l.textContent), at = text.indexOf('part of:');
-        var rest = at < 0 ? '' : text.slice(at + 8).trim();
-        var hit = rest && byTitle.filter(function (c) { return rest.indexOf(c.title) === 0; })[0];
-        if (hit) src = hit.src;
-      }
-      var pic = area.querySelector('img.ct-lesson-img');
-      if (!src) { if (pic) area.removeChild(pic); }
-      else {
-        if (!pic) { pic = document.createElement('img'); pic.className = 'ct-lesson-img'; pic.alt = ''; area.appendChild(pic); }
-        if (pic.getAttribute('src') !== src) pic.setAttribute('src', src);
-      }
-      var price = l.querySelector('.storefront-price span');
-      if (price && price.textContent.trim().toUpperCase() === 'FREE') price.textContent = 'Start';
-      if (price && price.textContent.trim() === 'Start' && !price.parentNode.classList.contains('ct-start-cta')) price.parentNode.classList.add('ct-start-cta');
-    });
-  }
-  if (window.MutationObserver) {
-    var lessonTimer = null;
-    new MutationObserver(function () { clearTimeout(lessonTimer); lessonTimer = setTimeout(lessonImages, 60); })
-      .observe(grid, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'href'] });
-  }
-  lessonImages();
 
   /* Site search: with a search on, Skilljar's own grid shows the results, so
      nothing else is built (17 Dec 2026). */
