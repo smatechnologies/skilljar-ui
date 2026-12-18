@@ -466,6 +466,33 @@ try {
     }
   });
 
+  /* Lessons out of the search results, made sure of (Roy, 18 Dec 2026). The
+     styles hide Skilljar's lesson tiles by their class, but lessons still
+     showed. So in a search every tile that is a lesson is hidden here on the
+     tile itself, which nothing in a style sheet can undo. A lesson is known by
+     Skilljar's search-only class, by data-type "-l", or by its "Part of:
+     <course>" line. Skilljar rewrites the tiles on every key press, so this
+     runs again a moment after the grid changes. */
+  var lessonRoot = document.getElementById('catalog-content') || grid;
+  function hideLessons() {
+    if (!document.body.classList.contains('ct-search')) return;
+    Array.prototype.forEach.call(lessonRoot.querySelectorAll('a.coursebox-container'), function (t) {
+      var d = t.querySelector('.coursebox-text-description');
+      var lesson = t.classList.contains('search-only') || t.getAttribute('data-type') === '-l' ||
+        /^\s*Part of:/i.test(d ? d.textContent : '') || (!t.getAttribute('data-course') && !t.getAttribute('data-path') && /Part of:/i.test(t.textContent));
+      if (!lesson) return;
+      if (!t.classList.contains('ct-lesson')) t.classList.add('ct-lesson');
+      if (t.style.getPropertyValue('display') !== 'none' || t.style.getPropertyPriority('display') !== 'important') t.style.setProperty('display', 'none', 'important');
+    });
+  }
+  if (window.MutationObserver) {
+    var lessonTimer = null;
+    new MutationObserver(function () { clearTimeout(lessonTimer); lessonTimer = setTimeout(hideLessons, 30); })
+      .observe(lessonRoot, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'href'] });
+    new MutationObserver(hideLessons).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  }
+  hideLessons();
+
   /* Site search: with a search on, Skilljar's own grid shows the results, so
      nothing else is built (17 Dec 2026). */
   if (searchOn) return;

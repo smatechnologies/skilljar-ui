@@ -1416,6 +1416,12 @@ html body.ct-search #skilljar-content #catalog-content { padding-top: 32px !impo
    courses and paths only. Skilljar's rule that shows a matching lesson
    (.search-only) is left out here, so the rule above keeps every lesson
    hidden. The code hides Skilljar's "Lessons" filter box to match. */
+/* Made sure of (18 Dec 2026): lessons still showed, so the lesson tiles are
+   named every way they can be, above anything Skilljar sets. The code also
+   marks each one (ct-lesson) and hides it on the tile itself. */
+html body.ct-search #catalog-content #catalog-courses a.coursebox-container.search-only,
+html body.ct-search #catalog-content #catalog-courses a.coursebox-container[data-type="-l"],
+html body.ct-search #catalog-content a.coursebox-container.ct-lesson { display: none !important; }
 /* Search results keep the normal card (18 Dec 2026). In a search Skilljar lays
    each tile out as a row: image floated left, text beside it, a scroll bar
    inside the tile. In the 280px grid columns that squashed the cards, so the
