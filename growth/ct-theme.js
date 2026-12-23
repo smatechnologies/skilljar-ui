@@ -124,7 +124,14 @@ window.ctLoadSettings = function () {
   var extra = rows('menu-links').filter(function (p) { return p[0] && p[1] && p[2]; });
   CT.menuLinks = extra.map(function (p) { return { topic: p[0], title: p[1], href: p[2], lead: p[3] || '' }; });
   var nested = { 'All courses': { href: '/#all', target: '_self' } };
-  CT.topics.forEach(function (t) {
+  if (CT.productsOn) {
+    /* Browse by product: the menu lists the product cards, in the home page's order, and opens
+       the same pages they do. The extra menu links are left out: the OpCon Connectors card
+       replaces the connector catalog page (Merly, 23 Dec 2026). */
+    CT.productCards.forEach(function (c) {
+      nested[c.title] = { href: c.products.length === 1 ? '/#product-' + c.products[0] : '/#products-' + c.key, target: '_self' };
+    });
+  } else CT.topics.forEach(function (t) {
     nested[t.title] = { href: '/#subject-' + t.key, target: '_self' };
     extra.forEach(function (p) { if (p[0] === t.key) nested[p[1]] = { href: p[2], target: '_self', 'data-ct-child': '' }; });
   });
