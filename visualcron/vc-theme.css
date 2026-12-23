@@ -1536,3 +1536,8 @@ body.vc-search #catalog-courses a.coursebox-container.vc-card .coursebox-callout
    already signed in keeps their profile menu. */
 #header #header-right a.login-link,
 .header-mobile-dropdown a.login-link { display: none !important; }
+
+/* The search bar lines up with the results (Merly, 23 Dec 2026): it ran edge to edge, the count at
+   the far left and Reset at the far right, while the result cards sit in the centred column. */
+#catalog-search-info { max-width: var(--vc-max-w); margin-left: auto !important; margin-right: auto !important; padding-left: 24px !important; padding-right: 24px !important; box-sizing: border-box; width: 100% !important; }
+@media only screen and (max-width: 767px) { #catalog-search-info { padding-left: 16px !important; padding-right: 16px !important; } }
