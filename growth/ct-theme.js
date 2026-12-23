@@ -636,9 +636,11 @@ try {
     if (gc) view = { icon: gc.icon, title: gc.title, lead: cardLead(gc), list: cardCourses(gc), parent: true, group: gc };
   } else if (m && m[2] === 'subject') {
     var sub = SECTIONS.concat([FALLBACK_SECTION]).filter(function (s) { return s.key === m[3]; })[0];
-    if (sub) view = { icon: sub.key, title: sub.title, lead: sub.lead, list: inSection(sub.key), parent: true,
-      /* with products on, a topic page that is also a product gets the Product menu, set to it */
-      product: productOf(sub.key) ? sub.key : null };
+    /* With products on, a topic page that is also a product shows that product's courses (as
+       its card does: OpCon Training no longer lists the connectors) and the Product menu, set to it */
+    var asProduct = CT.productsOn && productOf(m[3]);
+    if (sub) view = { icon: sub.key, title: asProduct ? asProduct.title : sub.title, lead: sub.lead,
+      list: asProduct ? inProduct(sub.key) : inSection(sub.key), parent: true, product: asProduct ? sub.key : null };
   } else if (m && m[2] === 'format') {
     var fm = FORMATS.filter(function (f) { return f.key === m[3]; })[0];
     if (fm) view = { icon: '_other', title: fm.title, lead: fm.lead, list: tiles.filter(function (t) { return formatOf(t) === fm.key; }) };
