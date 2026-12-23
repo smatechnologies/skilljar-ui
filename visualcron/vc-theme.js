@@ -657,33 +657,44 @@ try {
 })();
 } catch (e) { if (window.console) console.error('vc-theme', e); }
 try {
-/* Search result count (Merly, 23 Dec 2026, as on Growth). Skilljar's Plans / Paths / Courses /
-   Lessons tick boxes looked like buttons and the ticks were misleading. The styles hide them,
-   and this puts one plain line in their place: "Courses : 10" (bold, VisualCron blue), plus
-   Paths or Plans when they have any. Nothing shows when every count is 0. Skilljar rewrites the
-   counts as people type, so the line is read again whenever they change. Reset stays. */
+/* Search result count (Merly, 23 Dec 2026). Skilljar's Plans / Paths / Courses / Lessons tick
+   boxes looked like buttons and the ticks were misleading. The styles hide them, and this puts
+   one plain line in their place: "Courses : 5" (bold, VisualCron blue), plus Paths or Plans when any
+   show. The numbers are the tiles actually shown in the results: Skilljar's own counters ran
+   double (Courses (10) over 5 tiles). Lessons are left out, as they are from the results.
+   Nothing shows when no tile does. Read again whenever the results or the counters change. */
 (function () {
   function run() {
     var box = document.querySelector('#catalog-search-info .tile-counter-container');
     if (!box || box.querySelector('.vc-search-count')) return;
+    var grid = document.getElementById('catalog-courses');
     var TYPES = [['-c', 'Courses'], ['-x', 'Paths'], ['-p', 'Plans']];
     var line = document.createElement('span');
     line.className = 'vc-search-count';
     line.hidden = true;
     box.appendChild(line);
+    function shown(type) {
+      if (!grid) return 0;
+      return Array.prototype.filter.call(grid.querySelectorAll('a.coursebox-container[data-type="' + type + '"]'), function (t) {
+        return !t.hidden && !t.classList.contains('vc-lesson') && window.getComputedStyle(t).display !== 'none';
+      }).length;
+    }
     function read() {
       var parts = [];
-      TYPES.forEach(function (t) {
-        var c = box.querySelector('#filter_type_' + t[0] + ' .filter-counter');
-        var n = c ? parseInt(c.textContent.replace(/[^0-9]/g, ''), 10) : 0;
-        if (n > 0) parts.push(t[1] + ' : ' + n);
-      });
+      TYPES.forEach(function (t) { var n = shown(t[0]); if (n > 0) parts.push(t[1] + ' : ' + n); });
       var text = parts.join('   \u00b7   ');
       if (line.textContent !== text) line.textContent = text;
       if (line.hidden !== !text) line.hidden = !text;
     }
+    var timer = null;
+    function later() { clearTimeout(timer); timer = setTimeout(read, 60); }
     read();
-    if (window.MutationObserver) new MutationObserver(read).observe(box, { childList: true, subtree: true, characterData: true });
+    setTimeout(read, 500);
+    if (window.MutationObserver) {
+      new MutationObserver(later).observe(box, { childList: true, subtree: true, characterData: true });
+      if (grid) new MutationObserver(later).observe(grid, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'hidden'] });
+      new MutationObserver(later).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
 })();

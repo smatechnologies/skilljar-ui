@@ -1909,3 +1909,18 @@ body.ct-home-on:has(.ct-hero .ct-proof) #catalog-content { padding-top: 0 !impor
 @media only screen and (max-width: 640px) {
   .ct-filter__label { width: 100%; }
 }
+
+/* Search results, cleaned up (Merly, 23 Dec 2026) */
+/* The whole course image: Skilljar's search styles give the image area a short fixed height, so
+   the 16:9 course images were cut off (titles half hidden). The area keeps the card's 16:9 shape. */
+html body.ct-search #catalog-content #catalog-courses a.coursebox-container:not(.ct-card) .coursebox-image { height: auto !important; min-height: 0 !important; max-height: none !important; aspect-ratio: 16 / 9 !important; overflow: hidden !important; }
+html body.ct-search #catalog-content #catalog-courses a.coursebox-container:not(.ct-card) .coursebox-image img { height: 100% !important; min-height: 0 !important; max-height: none !important; aspect-ratio: 16 / 9; object-fit: cover !important; }
+/* Skilljar's Plans / Paths / Courses / Lessons tick boxes are hidden; the code puts one plain
+   line in their place ("Courses : 5", bold, dark blue). Reset stays. */
+#catalog-search-info .tile-counter-container a.filter-option-type { display: none !important; }
+#catalog-search-info .ct-search-count { font-size: 18px; font-weight: 700; line-height: 1.4; color: #0c2a6e !important; white-space: pre; }
+#catalog-search-info .ct-search-count[hidden] { display: none !important; }
+/* The search bar lines up with the results (Merly, 23 Dec 2026): it ran edge to edge, the count at
+   the far left and Reset at the far right, while the result cards sit in the centred column. */
+#catalog-search-info { max-width: var(--ct-max-w); margin-left: auto !important; margin-right: auto !important; padding-left: 24px !important; padding-right: 24px !important; box-sizing: border-box; width: 100% !important; }
+@media only screen and (max-width: 767px) { #catalog-search-info { padding-left: 16px !important; padding-right: 16px !important; } }
