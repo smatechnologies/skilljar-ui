@@ -1021,6 +1021,38 @@ try {
 });
 ctReady(function () {
 try {
+/* Search result count (Merly, 23 Dec 2026). In a search Skilljar shows a row of tick boxes,
+   Plans (0), Paths (0), Courses (10) and an empty Lessons box (lessons stay out of the
+   results). They looked like buttons, and the ticks were misleading. The styles hide them, and
+   this puts one plain line in their place: "Courses – 10", plus Paths or Plans when they have
+   any. Nothing shows when every count is 0. Skilljar rewrites the counts as people type, so
+   the line is read again whenever they change. Reset stays. */
+(function () {
+  var box = document.querySelector('#catalog-search-info .tile-counter-container');
+  if (!box) return;
+  var TYPES = [['-c', 'Courses'], ['-x', 'Paths'], ['-p', 'Plans']];
+  var line = document.createElement('span');
+  line.className = 'ct-search-count';
+  line.hidden = true;
+  box.appendChild(line);
+  function read() {
+    var parts = [];
+    TYPES.forEach(function (t) {
+      var c = box.querySelector('#filter_type_' + t[0] + ' .filter-counter');
+      var n = c ? parseInt(c.textContent.replace(/[^0-9]/g, ''), 10) : 0;
+      if (n > 0) parts.push(t[1] + ' \u2013 ' + n);
+    });
+    var text = parts.join('   \u00b7   ');
+    if (line.textContent !== text) line.textContent = text;
+    if (line.hidden !== !text) line.hidden = !text;
+  }
+  read();
+  if (window.MutationObserver) new MutationObserver(read).observe(box, { childList: true, subtree: true, characterData: true });
+})();
+} catch (e) { if (window.console) console.error('ct-theme', e); }
+});
+ctReady(function () {
+try {
 /* The header menu code is pasted twice on the test site (an old Skilljar box still carries a copy, 9 Oct):
    two menus, and the phone menu button toggled twice per tap, so it never opened. Once the page is ready,
    keep the first menu, phone button and phone panel, remove the copies, and leave one click on the button.
