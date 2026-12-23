@@ -124,7 +124,14 @@ window.ctLoadSettings = function () {
   var extra = rows('menu-links').filter(function (p) { return p[0] && p[1] && p[2]; });
   CT.menuLinks = extra.map(function (p) { return { topic: p[0], title: p[1], href: p[2], lead: p[3] || '' }; });
   var nested = { 'All courses': { href: '/#all', target: '_self' } };
-  CT.topics.forEach(function (t) {
+  if (CT.productsOn) {
+    /* Browse by product: the menu lists the product cards, in the home page's order, and opens
+       the same pages they do. The extra menu links are left out: the OpCon Connectors card
+       replaces the connector catalog page (Merly, 23 Dec 2026). */
+    CT.productCards.forEach(function (c) {
+      nested[c.title] = { href: c.products.length === 1 ? '/#product-' + c.products[0] : '/#products-' + c.key, target: '_self' };
+    });
+  } else CT.topics.forEach(function (t) {
     nested[t.title] = { href: '/#subject-' + t.key, target: '_self' };
     extra.forEach(function (p) { if (p[0] === t.key) nested[p[1]] = { href: p[2], target: '_self', 'data-ct-child': '' }; });
   });
@@ -636,9 +643,11 @@ try {
     if (gc) view = { icon: gc.icon, title: gc.title, lead: cardLead(gc), list: cardCourses(gc), parent: true, group: gc };
   } else if (m && m[2] === 'subject') {
     var sub = SECTIONS.concat([FALLBACK_SECTION]).filter(function (s) { return s.key === m[3]; })[0];
-    if (sub) view = { icon: sub.key, title: sub.title, lead: sub.lead, list: inSection(sub.key), parent: true,
-      /* with products on, a topic page that is also a product gets the Product menu, set to it */
-      product: productOf(sub.key) ? sub.key : null };
+    /* With products on, a topic page that is also a product shows that product's courses (as
+       its card does: OpCon Training no longer lists the connectors) and the Product menu, set to it */
+    var asProduct = CT.productsOn && productOf(m[3]);
+    if (sub) view = { icon: sub.key, title: asProduct ? asProduct.title : sub.title, lead: sub.lead,
+      list: asProduct ? inProduct(sub.key) : inSection(sub.key), parent: true, product: asProduct ? sub.key : null };
   } else if (m && m[2] === 'format') {
     var fm = FORMATS.filter(function (f) { return f.key === m[3]; })[0];
     if (fm) view = { icon: '_other', title: fm.title, lead: fm.lead, list: tiles.filter(function (t) { return formatOf(t) === fm.key; }) };
