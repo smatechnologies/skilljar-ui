@@ -33,6 +33,36 @@ try {
      vc<word> label. Another catalog sharing the Skilljar account uses its own. */
   var TAG = 'vc';
 
+  /* Site search (23 Dec 2026, as on Growth since 17-18 Dec). Skilljar shows search results in
+     its own grid (#catalog-courses) and marks a search with the class "search" on .top-row:
+     already there when the address has ?q=, added live as someone types in the header box,
+     removed when the search is cleared. While a search runs the page carries body.vc-search:
+     the styles then show Skilljar's grid and hide what this code builds. A search that ends
+     reloads the page, so the home page comes back clean. Lessons stay out of the results:
+     the styles and the code below hide lesson tiles, and this hides Skilljar's Lessons filter. */
+  function searchClass() { return !!document.querySelector('.top-row.search'); }
+  var searchOn = searchClass() || /[?&]q=[^&]/.test(window.location.search);
+  if (searchOn) document.body.classList.add('vc-search');
+  function hideLessonsBox() {
+    Array.prototype.forEach.call(document.querySelectorAll('#catalog-search-info a.filter-option-type[data-type="-l"]'), function (n) {
+      n.style.setProperty('display', 'none', 'important');
+    });
+  }
+  if (searchOn) { hideLessonsBox(); setTimeout(hideLessonsBox, 400); }
+  if (window.MutationObserver) {
+    var searchWas = searchClass();
+    var searchWatch = new MutationObserver(function () {
+      var now = searchClass();
+      if (now === searchWas) return;
+      searchWas = now;
+      /* no reload when a search starts: people are still typing */
+      if (now) { document.body.classList.add('vc-search'); hideLessonsBox(); setTimeout(hideLessonsBox, 400); } else window.location.reload();
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.top-row'), function (row) {
+      searchWatch.observe(row, { attributes: true, attributeFilter: ['class'] });
+    });
+  }
+
   /* Section order and headings. A course is placed by its "section:<key>" tag.
      Courses without one go under "Courses" at the end. */
   var SECTIONS = [
@@ -156,6 +186,32 @@ try {
       tile.setAttribute('data-vc-section', key);
     }
   });
+
+  /* Lesson tiles out of the search results: a lesson is known by Skilljar's search-only class,
+     by data-type "-l", or by its "Part of: <course>" line. Skilljar rewrites the tiles on every
+     key press, so this runs again a moment after the grid changes. */
+  var lessonRoot = document.getElementById('catalog-content') || grid;
+  function hideLessons() {
+    if (!document.body.classList.contains('vc-search')) return;
+    Array.prototype.forEach.call(lessonRoot.querySelectorAll('a.coursebox-container'), function (t) {
+      var d = t.querySelector('.coursebox-text-description');
+      var lesson = t.classList.contains('search-only') || t.getAttribute('data-type') === '-l' ||
+        /^\s*Part of:/i.test(d ? d.textContent : '') || (!t.getAttribute('data-course') && !t.getAttribute('data-path') && /Part of:/i.test(t.textContent));
+      if (!lesson) return;
+      if (!t.classList.contains('vc-lesson')) t.classList.add('vc-lesson');
+      if (t.style.getPropertyValue('display') !== 'none' || t.style.getPropertyPriority('display') !== 'important') t.style.setProperty('display', 'none', 'important');
+    });
+  }
+  if (window.MutationObserver) {
+    var lessonTimer = null;
+    new MutationObserver(function () { clearTimeout(lessonTimer); lessonTimer = setTimeout(hideLessons, 30); })
+      .observe(lessonRoot, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'href'] });
+    new MutationObserver(hideLessons).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  }
+  hideLessons();
+
+  /* With a search on, Skilljar's own grid shows the results, so nothing else is built. */
+  if (searchOn) return;
 
   /* 4: "Featured Courses" carousel directly under the hero, driven by a
      "vcfeatured" tag. Tag a course and it joins the row; remove the tag and it
@@ -446,6 +502,8 @@ try {
     if (role) view = { icon: role.icon, title: role.title, lead: 'Courses picked for this role.', list: roleCourses(role) };
   }
   window.addEventListener('hashchange', function () {
+    /* Skilljar's search filters change the hash too */
+    if (document.body.classList.contains('vc-search')) return;
     if (/^#(all|subject-|role-)/.test(window.location.hash) || document.body.classList.contains('vc-view')) window.location.reload();
   });
 
@@ -567,6 +625,67 @@ try {
   /* The hero's Browse courses button pointed at the full grid, now hidden. */
   var browse = document.querySelector('.vc-hero a[href="#catalog-courses"]');
   if (browse) browse.setAttribute('href', '#all');
+})();
+} catch (e) { if (window.console) console.error('vc-theme', e); }
+try {
+/* Academy Home, first in the header menu (Merly, 23 Dec 2026). The other links (Video
+   Tutorials, Support) are set in the theme's header settings in Skilljar; this copies the first
+   of them, so it looks the same, and puts a link to the Academy home page in front of it, in the
+   header and in the phone menu. Skilljar's Sign In link and the profile menu are left alone. */
+(function () {
+  function run() {
+    ['#header-right', '.header-mobile-dropdown'].forEach(function (sel) {
+      Array.prototype.forEach.call(document.querySelectorAll(sel), function (scope) {
+        var links = Array.prototype.filter.call(scope.querySelectorAll('a.header-link'), function (a) {
+          return a.textContent.trim() && !a.classList.contains('login-link') && !a.classList.contains('header-dash-dropdown') &&
+            !a.closest('.header-nested-links') && !/^(sign in|log in|login)$/i.test(a.textContent.trim());
+        });
+        if (!links.length || links.some(function (a) { return a.getAttribute('data-vc-home') !== null; })) return;
+        var first = links[0];
+        var home = first.cloneNode(false);
+        home.removeAttribute('id');
+        home.setAttribute('href', '/');
+        home.setAttribute('target', '_self');
+        home.removeAttribute('rel');
+        home.setAttribute('data-vc-home', '');
+        home.textContent = 'Academy Home';
+        first.parentNode.insertBefore(home, first);
+      });
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
+})();
+} catch (e) { if (window.console) console.error('vc-theme', e); }
+try {
+/* Search result count (Merly, 23 Dec 2026, as on Growth). Skilljar's Plans / Paths / Courses /
+   Lessons tick boxes looked like buttons and the ticks were misleading. The styles hide them,
+   and this puts one plain line in their place: "Courses : 10" (bold, VisualCron blue), plus
+   Paths or Plans when they have any. Nothing shows when every count is 0. Skilljar rewrites the
+   counts as people type, so the line is read again whenever they change. Reset stays. */
+(function () {
+  function run() {
+    var box = document.querySelector('#catalog-search-info .tile-counter-container');
+    if (!box || box.querySelector('.vc-search-count')) return;
+    var TYPES = [['-c', 'Courses'], ['-x', 'Paths'], ['-p', 'Plans']];
+    var line = document.createElement('span');
+    line.className = 'vc-search-count';
+    line.hidden = true;
+    box.appendChild(line);
+    function read() {
+      var parts = [];
+      TYPES.forEach(function (t) {
+        var c = box.querySelector('#filter_type_' + t[0] + ' .filter-counter');
+        var n = c ? parseInt(c.textContent.replace(/[^0-9]/g, ''), 10) : 0;
+        if (n > 0) parts.push(t[1] + ' : ' + n);
+      });
+      var text = parts.join('   \u00b7   ');
+      if (line.textContent !== text) line.textContent = text;
+      if (line.hidden !== !text) line.hidden = !text;
+    }
+    read();
+    if (window.MutationObserver) new MutationObserver(read).observe(box, { childList: true, subtree: true, characterData: true });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
 })();
 } catch (e) { if (window.console) console.error('vc-theme', e); }
 try {
