@@ -1024,7 +1024,7 @@ try {
 /* Search result count (Merly, 23 Dec 2026). In a search Skilljar shows a row of tick boxes,
    Plans (0), Paths (0), Courses (10) and an empty Lessons box (lessons stay out of the
    results). They looked like buttons, and the ticks were misleading. The styles hide them, and
-   this puts one plain line in their place: "Courses – 10", plus Paths or Plans when they have
+   this puts one plain line in their place: "Courses : 10" (bold, green), plus Paths or Plans when they have
    any. Nothing shows when every count is 0. Skilljar rewrites the counts as people type, so
    the line is read again whenever they change. Reset stays. */
 (function () {
@@ -1040,7 +1040,7 @@ try {
     TYPES.forEach(function (t) {
       var c = box.querySelector('#filter_type_' + t[0] + ' .filter-counter');
       var n = c ? parseInt(c.textContent.replace(/[^0-9]/g, ''), 10) : 0;
-      if (n > 0) parts.push(t[1] + ' \u2013 ' + n);
+      if (n > 0) parts.push(t[1] + ' : ' + n);
     });
     var text = parts.join('   \u00b7   ');
     if (line.textContent !== text) line.textContent = text;
