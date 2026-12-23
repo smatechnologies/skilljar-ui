@@ -1736,3 +1736,9 @@ body.ct-search .ct-filters__wrap--home { display: none !important; }
 @media only screen and (max-width: 640px) {
   .ct-filters__field, .ct-filters__select { width: 100%; min-width: 0; }
 }
+
+/* Search result count (23 Dec 2026): Skilljar's Plans / Paths / Courses / Lessons tick boxes are
+   hidden; the code puts one plain line in their place ("Courses : 10", bold, rich green). Reset stays. */
+#catalog-search-info .tile-counter-container a.filter-option-type { display: none !important; }
+#catalog-search-info .ct-search-count { font-size: 18px; font-weight: 700; line-height: 1.4; color: #15803d !important; white-space: pre; }
+#catalog-search-info .ct-search-count[hidden] { display: none !important; }
