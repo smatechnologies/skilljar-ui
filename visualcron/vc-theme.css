@@ -1530,3 +1530,9 @@ body.vc-search #catalog-courses a.coursebox-container.vc-card .coursebox-callout
 #catalog-search-info .vc-search-count { font-size: 18px; font-weight: 700; line-height: 1.4; color: #0077ba !important; white-space: pre; }
 #catalog-search-info .vc-search-count[hidden] { display: none !important; }
 
+
+/* No Sign In link (Merly, 23 Dec 2026): every Academy course is open access, so learners take
+   them without signing in. Skilljar's sign-in page still works at /auth/login, and someone
+   already signed in keeps their profile menu. */
+#header #header-right a.login-link,
+.header-mobile-dropdown a.login-link { display: none !important; }
