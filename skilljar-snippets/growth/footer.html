@@ -57,6 +57,15 @@
      roles:    key | icon | card text                     (the team tags)
      levels:   key | card label                           (the level tags)
      formats:  key | card label | page title | description | menu (yes/no)
+     products: key | icon | name | one-line description
+               Turns on browse by product: product cards on the home page in place of the team
+               cards, and Product and Level filters in place of Team and Level. Every topic is a
+               product already; a line with a topic's key renames it, other lines add a product
+               (the connectors and agents). Delete this list to go back to the team cards.
+     product-cards: key | icon | card name | product keys, comma separated | description
+               The home page cards, in order. One product: the card opens that product's page.
+               Several: one page for all of them, with a Connector menu.
+     fallback "product <key>: slugs" puts a course in a product; it wins over the course's topic.
      icons:    bank, clock, shield, monitor, grid, document
      fallback: topic lists, and format and start lists for items that have no such tag.
      Other tags read: featured, whats-new (or new), popular, start, label-<word>.
@@ -65,12 +74,32 @@
   <p data-set="site"></p>
   <p data-set="roles-title">Find training for your team</p>
   <p data-set="roles-lead">Pick your team to see the courses for it.</p>
+  <p data-set="products-title">Find training by product</p>
+  <p data-set="products-lead">Pick a product to see its courses.</p>
   <ul data-set="topics">
     <li>banking | bank | Banking Expertise | Becoming Banking Experts and Advanced Industry Training: how banks work, from the first course upward.</li>
     <li>opcon | clock | OpCon Training | OpCon Classic: core concepts, deployments and features.</li>
     <li>continuum | grid | OpCon Continuum | Continuum's architecture, and moving from Classic to Continuum.</li>
     <li>permissionassist | shield | Permission Assist | Product training for Permission Assist.</li>
     <li>appsupport | monitor | Application Support | The technical skills behind application support, and the support foundations for each platform.</li>
+  </ul>
+  <ul data-set="products">
+    <li>opcon | clock | OpCon Classic | OpCon Classic: core concepts, deployments and features.</li>
+    <li>dna | grid | DNA Connector | Courses for the OpCon Fiserv DNA connector.</li>
+    <li>corelation | grid | Corelation Connector | Courses for the OpCon Corelation connector.</li>
+    <li>fics | grid | FICS Connector | Courses for the OpCon FICS connector.</li>
+    <li>rsj | grid | RSJ Connector | Courses for the OpCon RSJ connector.</li>
+    <li>ibmibasic | grid | IBM i Basic Agent | Courses for the OpCon IBM i Basic Agent.</li>
+    <li>ibmiadvanced | grid | IBM i Advanced Agent | Courses for the OpCon IBM i Advanced Agent.</li>
+    <li>mcp | grid | MCP Agent | Courses for the OpCon MCP Agent.</li>
+  </ul>
+  <ul data-set="product-cards">
+    <li>opcon | clock | OpCon Classic | opcon</li>
+    <li>continuum | grid | OpCon Continuum | continuum</li>
+    <li>connectors | grid | OpCon Connectors | dna, corelation, fics, rsj, ibmibasic, ibmiadvanced, mcp | Courses for each OpCon connector and agent. Pick a connector to narrow the list.</li>
+    <li>permissionassist | shield | Permission Assist | permissionassist</li>
+    <li>banking | bank | Banking Expertise | banking</li>
+    <li>appsupport | monitor | Application Support | appsupport</li>
   </ul>
   <ul data-set="roles">
     <li>applicationowners | grid | Application Owners</li>
@@ -106,9 +135,16 @@
   <ul data-set="fallback">
     <li>topic banking: becoming-banking-experts-101, becoming-banking-experts-102, becoming-banking-experts-201, becoming-banking-experts-202, adv-industry-training-1-back-office-operations, adv-industry-training-ii-payments-deposits-data-and-fraud</li>
     <li>topic opcon: opcon-101-self-paced-core-concepts-configuration-for-schedule-and-task-automation, opcon-deploy-manage-and-execute-multi-environment-schedule-deployments-1, opcon-feature-solution-manager-vs-enterprise-manager</li>
-    <li>topic continuum: opcon-continuum-architecture, opcon-continuum-classic-to-continuum-internal-training, classic-to-continuum</li>
+    <li>topic continuum: opcon-continuum-architecture, opcon-continuum-classic-to-continuum-internal-training, classic-to-continuum, opcon-continuum-classic-to-continuum-self-paced-internal-training-self-paced</li>
     <li>topic permissionassist: permission-assist-essentials</li>
-    <li>topic appsupport: application-support-foundations, fiserv-dna-support-foundations, ibm-i-support-foundations, opcon-mft-support-foundations, fiserv-dna, opcon-mft, opcon-connector-simulator-test, operations-support-case-policy, operations-managed-operations-case-policy, docker-and-containers, email-and-smtp, encryption-and-pgp, file-transfer-sftp-and-mft, job-scheduling, json-course, powershell-course, regular-expressions, rest-api, sharepoint-integration, splunk-log-search, sql-and-databases, stack-traces-and-errors, tls-certificates, unix-linux-basics, virtual-machines, windows-active-directory, windows-ports-and-access, windows-registry</li>
+    <li>topic appsupport: application-support-foundations, fiserv-dna-support-foundations, ibm-i-support-foundations, opcon-mft-support-foundations, fiserv-dna, opcon-mft, opcon-connector-simulator-test, operations-support-case-policy, operations-managed-operations-case-policy, docker-and-containers, email-and-smtp, encryption-and-pgp, file-transfer-sftp-and-mft, job-scheduling, json-course, powershell-course, regular-expressions, rest-api, sharepoint-integration, splunk-log-search, sql-and-databases, stack-traces-and-errors, tls-certificates, unix-linux-basics, virtual-machines, windows-active-directory, windows-ports-and-access, windows-registry, operations-escalating-cases-to-next-level</li>
+    <li>product dna: dna-connector-beginner, dna-connector-advanced, dna-connector-implementation, fiserv-dna, fiserv-dna-support-foundations</li>
+    <li>product corelation: corelation-connector-beginner, corelation-connector-advanced</li>
+    <li>product fics: fics-connector-beginner, fics-connector-advanced</li>
+    <li>product rsj: rsj-connector-beginner, rsj-connector-advanced</li>
+    <li>product ibmibasic: ibm-i-basic-connector-beginner, ibm-i-basic-connector-advanced</li>
+    <li>product ibmiadvanced: ibm-i-advanced-connector-beginner, ibm-i-advanced-connector-advanced</li>
+    <li>product mcp: mcp-connector-beginner, mcp-connector-advanced</li>
     <li>format instructorled: opcon-continuum-classic-to-continuum-internal-training, classic-to-continuum</li>
     <li>start: becoming-banking-experts-101, opcon-101-self-paced-core-concepts-configuration-for-schedule-and-task-automation, permission-assist-essentials</li>
   </ul>

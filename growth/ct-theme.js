@@ -62,27 +62,62 @@ window.ctLoadSettings = function () {
   var site = box.querySelector('[data-set="site"]');
   var CT = {
     site: site ? site.textContent.toLowerCase().replace(/[^a-z0-9]/g, '') : '',
-    topics: [], roles: [], formats: [], levels: [],
-    fallback: { topic: {}, role: {}, format: {}, start: [] }
+    topics: [], roles: [], formats: [], levels: [], products: [], productCards: [],
+    fallback: { topic: {}, role: {}, format: {}, product: {}, start: [] }
   };
-  /* Optional wording for the home page's role cards */
-  ['roles-title', 'roles-lead'].forEach(function (n) {
+  /* Optional wording for the home page's role cards, and for its product cards */
+  var WORDING = { 'roles-title': 'rolesTitle', 'roles-lead': 'rolesLead', 'products-title': 'productsTitle', 'products-lead': 'productsLead' };
+  Object.keys(WORDING).forEach(function (n) {
     var e = box.querySelector('[data-set="' + n + '"]');
-    if (e && e.textContent.trim()) CT[n === 'roles-title' ? 'rolesTitle' : 'rolesLead'] = e.textContent.trim();
+    if (e && e.textContent.trim()) CT[WORDING[n]] = e.textContent.trim();
   });
+  /* Browse by product (Merly, 23 Dec 2026): on only when the settings hold a products list.
+     Then the home page shows product cards in place of the team cards, and the filters
+     read Product and Level in place of Team and Level. */
+  CT.productsOn = !!box.querySelector('[data-set="products"]');
   rows('levels').forEach(function (p) { if (p[0]) CT.levels.push({ key: p[0], label: p[1] || p[0] }); });
   rows('topics').forEach(function (p) { if (p[0]) CT.topics.push({ key: p[0], icon: p[1] || 'document', title: p[2] || p[0], lead: p[3] || '' }); });
   rows('roles').forEach(function (p) { if (p[0]) CT.roles.push({ key: p[0], icon: p[1] || 'document', title: p[2] || p[0], courses: [] }); });
   rows('formats').forEach(function (p) { if (p[0]) CT.formats.push({ key: p[0], label: p[1] || p[0], title: p[2] || p[0], lead: p[3] || '', menu: /^y/i.test(p[4] || '') }); });
   var fb = box.querySelector('[data-set="fallback"]');
   if (fb) Array.prototype.forEach.call(fb.querySelectorAll('li'), function (li) {
-    var m = /^\s*(topic|role|format|start)\s*([a-z0-9]*)\s*:\s*([\s\S]*)$/i.exec(li.textContent);
+    var m = /^\s*(topic|role|format|product|start)\s*([a-z0-9]*)\s*:\s*([\s\S]*)$/i.exec(li.textContent);
     if (!m) return;
     var slugs = m[3].split(',').map(function (x) { return x.trim(); }).filter(Boolean);
     var kind = m[1].toLowerCase();
     if (kind === 'start') CT.fallback.start = slugs; else CT.fallback[kind][m[2].toLowerCase()] = slugs;
   });
   CT.roles.forEach(function (r) { r.courses = CT.fallback.role[r.key] || []; });
+  /* Products: every topic, in topic order (a products line with a topic's key renames it),
+     then the products that are not topics (own: the connectors and agents).
+     products line:      key | icon | name | one-line description
+     product-cards line: key | icon | card name | product keys, comma separated | description
+     Without product-cards, every product gets a card of its own. */
+  if (CT.productsOn) {
+    var named = {}, order = [];
+    rows('products').forEach(function (p) {
+      if (!p[0] || named[p[0]]) return;
+      named[p[0]] = { key: p[0], icon: p[1] || '', title: p[2] || '', lead: p[3] || '' };
+      order.push(p[0]);
+    });
+    CT.topics.forEach(function (t) {
+      var n = named[t.key] || {};
+      CT.products.push({ key: t.key, icon: n.icon || t.icon, title: n.title || t.title, lead: n.lead || t.lead });
+    });
+    order.forEach(function (k) {
+      if (CT.topics.some(function (t) { return t.key === k; })) return;
+      var n = named[k];
+      CT.products.push({ key: k, icon: n.icon || 'document', title: n.title || k, lead: n.lead, own: true });
+    });
+    rows('product-cards').forEach(function (p) {
+      if (!p[0]) return;
+      var keys = (p[3] || p[0]).split(',').map(function (x) { return x.trim().toLowerCase(); }).filter(Boolean);
+      CT.productCards.push({ key: p[0], icon: p[1] || 'document', title: p[2] || p[0], products: keys, lead: p[4] || '' });
+    });
+    if (!CT.productCards.length) CT.productCards = CT.products.map(function (p) {
+      return { key: p.key, icon: p.icon, title: p.title, products: [p.key], lead: '' };
+    });
+  }
   window.CT = CT;
   /* Extra menu links (a catalog page of its own, Roy, 10 Nov): topic key | link name | address.
      Each sits under that topic in the Learning Catalogs menu, indented. */
@@ -243,6 +278,34 @@ try {
   }
   function sectionTagOf(tile) { return PLAIN ? null : (valuesOf(tile, 'topic')[0] || null); }
 
+  /* The product a course belongs to (browse by product, 23 Dec 2026). First a product-<key>
+     tag, then a "product <key>:" fallback line in the site settings, then the course's topic
+     when that topic is a product. Null when products are off or nothing matches. */
+  var PRODUCTS = CT.products || [];
+  var PRODUCT_CARDS = CT.productCards || [];
+  function productOf(key) { return PRODUCTS.filter(function (p) { return p.key === key; })[0] || null; }
+  function productKeyOf(tile) {
+    if (!CT.productsOn) return null;
+    var f = flatTags(tile);
+    for (var i = 0; i < PRODUCTS.length; i++) { if (f.indexOf(TAG + 'product' + PRODUCTS[i].key) >= 0) return PRODUCTS[i].key; }
+    var slug = slugOf(tile), fb = CT.fallback.product || {};
+    for (var k in fb) { if (fb[k].indexOf(slug) >= 0 && productOf(k)) return k; }
+    var s = sectionKeyOf(tile);
+    return s && productOf(s) ? s : null;
+  }
+  /* The card a product sits on, and the address a card opens: one product opens its own
+     page (#product-<key>), several open the card's page (#products-<card>) */
+  function cardOfProduct(key) { return PRODUCT_CARDS.filter(function (c) { return c.products.indexOf(key) >= 0; })[0] || null; }
+  function cardHref(c) { return c.products.length === 1 ? '#product-' + c.products[0] : '#products-' + c.key; }
+  function cardLead(c) { var p = c.products.length === 1 && productOf(c.products[0]); return c.lead || (p ? p.lead : ''); }
+  /* Products in card order (then any product on no card): the Product menu's order */
+  function productsInCardOrder() {
+    var out = [];
+    PRODUCT_CARDS.forEach(function (c) { c.products.forEach(function (k) { var p = productOf(k); if (p && out.indexOf(p) < 0) out.push(p); }); });
+    PRODUCTS.forEach(function (p) { if (out.indexOf(p) < 0) out.push(p); });
+    return out;
+  }
+
   /* 2 and 3: card treatment and icon for tiles without an image */
   tiles.forEach(function (tile) {
     /* Skilljar prints FREE on every free course; the call to action reads Start. */
@@ -332,6 +395,9 @@ try {
       return hasTag(t, 'featured');
     });
     if (!picks.length) return;
+    /* Continuum courses first in the row (Merly, 23 Dec 2026); the rest keep Skilljar's order */
+    function continuum(t) { return productKeyOf(t) === 'continuum' || sectionKeyOf(t) === 'continuum'; }
+    picks = picks.filter(continuum).concat(picks.filter(function (t) { return !continuum(t); }));
     var host = document.getElementById('catalog-content') || grid.parentNode;
     if (!host) return;
 
@@ -538,14 +604,41 @@ try {
   var host = document.getElementById('catalog-content') || grid.parentNode;
   var allSections = SECTIONS.concat([FALLBACK_SECTION]).filter(function (s) { return inSection(s.key).length; });
 
-  /* Views: #all, #subject-<key>, #role-<key>, #format-<key> */
-  var m = /^#(?:(all)|(subject|role|format)-([a-z0-9]+))$/.exec(window.location.hash);
+  /* Products: the courses in one product, and in one card's products */
+  function inProduct(key) { return tiles.filter(function (t) { return productKeyOf(t) === key; }); }
+  function cardCourses(c) { return tiles.filter(function (t) { return c.products.indexOf(productKeyOf(t)) >= 0; }); }
+  /* All courses with products on: one row per product card, then anything in no product */
+  function productRows() {
+    var out = PRODUCT_CARDS.map(function (c) {
+      return { key: c.key, icon: c.icon, title: c.title, lead: cardLead(c), list: cardCourses(c), href: cardHref(c) };
+    });
+    var rest = tiles.filter(function (t) { return !productKeyOf(t); });
+    out.push({ key: FALLBACK_SECTION.key, icon: 'document', title: FALLBACK_SECTION.title, lead: '', list: rest, href: '#all' });
+    return out.filter(function (r) { return r.list.length; });
+  }
+
+  /* Views: #all, #subject-<key>, #role-<key>, #format-<key>, #product-<key>, #products-<card> */
+  var m = /^#(?:(all)|(subject|role|format|product|products)-([a-z0-9]+))$/.exec(window.location.hash);
   var view = null;
   if (m && m[1]) {
-    view = { icon: '_other', title: 'All courses', lead: 'Everything in the catalog, by topic.', count: tiles.length, rows: allSections };
+    view = CT.productsOn
+      ? { icon: '_other', title: 'All courses', lead: 'Everything in the catalog, by product.', count: tiles.length, rows: productRows() }
+      : { icon: '_other', title: 'All courses', lead: 'Everything in the catalog, by topic.', count: tiles.length, rows: allSections };
+  } else if (m && m[2] === 'product') {
+    var pr = productOf(m[3]);
+    if (pr) {
+      var pc = cardOfProduct(pr.key);
+      view = { icon: pr.icon, title: pr.title, lead: pr.lead, list: inProduct(pr.key), parent: true, product: pr.key,
+        up: pc && pc.products.length > 1 ? { title: pc.title, href: '#products-' + pc.key } : null };
+    }
+  } else if (m && m[2] === 'products') {
+    var gc = PRODUCT_CARDS.filter(function (c) { return c.key === m[3]; })[0];
+    if (gc) view = { icon: gc.icon, title: gc.title, lead: cardLead(gc), list: cardCourses(gc), parent: true, group: gc };
   } else if (m && m[2] === 'subject') {
     var sub = SECTIONS.concat([FALLBACK_SECTION]).filter(function (s) { return s.key === m[3]; })[0];
-    if (sub) view = { icon: sub.key, title: sub.title, lead: sub.lead, list: inSection(sub.key), parent: true };
+    if (sub) view = { icon: sub.key, title: sub.title, lead: sub.lead, list: inSection(sub.key), parent: true,
+      /* with products on, a topic page that is also a product gets the Product menu, set to it */
+      product: productOf(sub.key) ? sub.key : null };
   } else if (m && m[2] === 'format') {
     var fm = FORMATS.filter(function (f) { return f.key === m[3]; })[0];
     if (fm) view = { icon: '_other', title: fm.title, lead: fm.lead, list: tiles.filter(function (t) { return formatOf(t) === fm.key; }) };
@@ -557,7 +650,7 @@ try {
   window.addEventListener('hashchange', function () {
     /* Skilljar's Paths / Courses / Lessons search filters change the hash too (17 Dec 2026) */
     if (document.body.classList.contains('ct-search')) return;
-    if (/^#(all|subject-|role-|format-)/.test(window.location.hash) || document.body.classList.contains('ct-view')) window.location.reload();
+    if (/^#(all|subject-|role-|format-|product-|products-)/.test(window.location.hash) || document.body.classList.contains('ct-view')) window.location.reload();
   });
 
   if (view && (view.rows ? view.rows.length : view.list.length)) {
@@ -598,11 +691,11 @@ try {
     if (view.rows) {
       /* All courses: one row per section, heading linking to the section view */
       view.rows.forEach(function (s) {
-        var list = inSection(s.key);
+        var list = s.list || inSection(s.key);
         var sec = el('section', 'ct-section');
         sec.setAttribute('data-ct-section', s.key);
         var sh = el('div', 'ct-section__head');
-        var si = iconImg(s.key);
+        var si = iconImg(s.list ? s.icon : s.key);
         si.className = 'ct-section__icon';
         sh.appendChild(si);
         var st = el('div', 'ct-section__text');
@@ -610,7 +703,7 @@ try {
         if (s.lead) st.appendChild(el('p', 'ct-section__lead', s.lead));
         sh.appendChild(st);
         var see = el('a', 'ct-section__all', 'See all: ' + countOf(list));
-        see.href = subjectHref(s.key);
+        see.href = s.href || subjectHref(s.key);
         sh.appendChild(see);
         sec.appendChild(sh);
         sec.appendChild(gridOf(list));
@@ -626,34 +719,62 @@ try {
     return;
   }
 
-  /* Filters above a course list: Team and Level, from the tags on the courses
-     shown. A menu only appears when it has at least two choices. Rows with no
-     course left are hidden; a line says so when nothing matches. */
-  function filterBar(body, view, list) {
-    var cards = list || Array.prototype.slice.call(body.querySelectorAll('a.coursebox-container'));
+  /* Filters above a course list. With products on (Growth, 23 Dec 2026): Product and Level;
+     otherwise Team and Level, from the tags on the courses shown. A menu only appears when it
+     has at least two choices. Rows with no course left are hidden; a line says so when nothing
+     matches, and Clear filters puts everything back.
+     On a product page the Product menu opens the product picked (it starts on this one). On a
+     card with several products (OpCon Connectors) it reads Connector and filters in place.
+     opts.list: the cards to filter (default: every card in body).
+     opts.onApply(on): called after each change, on = a filter is set. */
+  function filterBar(body, view, opts) {
+    opts = opts || {};
+    var cards = opts.list || Array.prototype.slice.call(body.querySelectorAll('a.coursebox-container'));
     var menus = [];
     function choices(kind, list, skip) {
       return list.filter(function (x) {
         return x.key !== skip && cards.some(function (c) { return keysOf(c, kind, [x]).length; });
       });
     }
-    var teams = choices('role', ROLES, view.role);
+    function hasCourse(p, among) { return among.some(function (c) { return productKeyOf(c) === p.key; }); }
+    if (CT.productsOn) {
+      if (view.group) {
+        var inGroup = view.group.products.map(productOf).filter(function (p) { return p && hasCourse(p, cards); });
+        if (inGroup.length > 1) menus.push({ kind: 'product', label: 'Connector', all: 'All connectors', list: inGroup });
+      } else if (view.product) {
+        var every = productsInCardOrder().filter(function (p) { return hasCourse(p, tiles); });
+        if (every.length > 1) menus.push({ kind: 'product', label: 'Product', all: 'All products', list: every, go: true, start: view.product });
+      } else {
+        var here = productsInCardOrder().filter(function (p) { return hasCourse(p, cards); });
+        if (here.length > 1) menus.push({ kind: 'product', label: 'Product', all: 'All products', list: here });
+      }
+    } else {
+      var teams = choices('role', ROLES, view.role);
+      if (teams.length > 1) menus.push({ kind: 'role', label: PLAIN ? 'Team' : 'Role', all: PLAIN ? 'All teams' : 'All roles', list: teams });
+    }
     var levels = choices('level', LEVELS);
-    if (teams.length > 1) menus.push({ kind: 'role', label: PLAIN ? 'Team' : 'Role', all: PLAIN ? 'All teams' : 'All roles', list: teams });
     if (levels.length > 1) menus.push({ kind: 'level', label: 'Level', all: 'All levels', list: levels });
     if (!menus.length) return null;
+    function matches(c, mn, key) {
+      if (mn.kind === 'product') return productKeyOf(c) === key;
+      return keysOf(c, mn.kind, [{ key: key }]).length > 0;
+    }
     var bar = el('div', 'ct-filters');
     bar.setAttribute('role', 'search');
     bar.setAttribute('aria-label', 'Filter courses');
-    var none = el('p', 'ct-filters__none', 'No courses match. Try another team or level.');
+    var none = el('p', 'ct-filters__none', CT.productsOn ? 'No courses match. Try another product or level.' : 'No courses match. Try another team or level.');
     none.hidden = true;
     var status = el('p', 'ct-filters__status');
     status.setAttribute('aria-live', 'polite');
+    var clear = el('button', 'ct-filters__clear', 'Clear filters');
+    clear.type = 'button';
+    clear.hidden = true;
     var picks = {};
+    var selects = [];
     function apply() {
       var shown = 0;
       cards.forEach(function (c) {
-        var ok = menus.every(function (mn) { return !picks[mn.kind] || keysOf(c, mn.kind, [{ key: picks[mn.kind] }]).length; });
+        var ok = menus.every(function (mn) { return mn.go || !picks[mn.kind] || matches(c, mn, picks[mn.kind]); });
         c.hidden = !ok;
         /* important: Skilljar's own grid styles must not show a filtered-out tile */
         if (ok) c.style.removeProperty('display'); else c.style.setProperty('display', 'none', 'important');
@@ -664,8 +785,15 @@ try {
         s.style.display = any ? '' : 'none';
       });
       none.hidden = shown > 0;
-      var on = menus.some(function (mn) { return picks[mn.kind]; });
+      var on = menus.some(function (mn) { return !mn.go && picks[mn.kind]; });
+      clear.hidden = !on;
       status.textContent = on ? 'Showing ' + plural(shown) + ' of ' + cards.length + '.' : '';
+      if (opts.onApply) opts.onApply(on);
+    }
+    function option(x) {
+      var op = el('option', '', x.title || x.label);
+      op.value = x.key;
+      return op;
     }
     menus.forEach(function (mn) {
       var lab = el('label', 'ct-filters__field');
@@ -674,27 +802,79 @@ try {
       var o = el('option', '', mn.all);
       o.value = '';
       sel.appendChild(o);
-      mn.list.forEach(function (x) {
-        var op = el('option', '', x.title || x.label);
-        op.value = x.key;
-        sel.appendChild(op);
-      });
-      sel.addEventListener('change', function () { picks[mn.kind] = sel.value; apply(); });
+      if (mn.kind === 'product' && !view.group) {
+        /* Products first, then the connectors and agents in a group of their own, last:
+           an option after a group would look like part of it */
+        mn.list.filter(function (p) { return !p.own; }).forEach(function (p) { sel.appendChild(option(p)); });
+        var own = mn.list.filter(function (p) { return p.own; });
+        if (own.length) {
+          var og = el('optgroup');
+          og.label = 'Connectors';
+          own.forEach(function (p) { og.appendChild(option(p)); });
+          sel.appendChild(og);
+        }
+      } else {
+        mn.list.forEach(function (x) { sel.appendChild(option(x)); });
+      }
+      if (mn.go) {
+        sel.value = mn.start;
+        sel.addEventListener('change', function () { window.location.hash = sel.value ? '#product-' + sel.value : '#all'; });
+      } else {
+        sel.addEventListener('change', function () { picks[mn.kind] = sel.value; apply(); });
+        selects.push({ sel: sel, mn: mn });
+      }
       lab.appendChild(sel);
       bar.appendChild(lab);
     });
+    clear.addEventListener('click', function () {
+      selects.forEach(function (s) { s.sel.value = ''; picks[s.mn.kind] = ''; });
+      apply();
+      if (selects[0]) selects[0].sel.focus();
+    });
+    bar.appendChild(clear);
     bar.appendChild(status);
     var wrap = el('div', 'ct-filters__wrap');
     wrap.appendChild(bar);
     wrap.appendChild(none);
+    wrap.ctNone = none;
     return wrap;
   }
 
   document.body.classList.add('ct-home-on');
   var front = el('div', 'ct-home');
 
+  /* Find training by product (Merly, 23 Dec 2026): with products on, the product cards take
+     the place of the team cards. Same look; a card opens its product or its group of products. */
+  var pcards = CT.productsOn ? PRODUCT_CARDS.filter(function (c) { return cardCourses(c).length; }) : [];
+  if (pcards.length) {
+    var ps = el('section', 'ct-roles ct-roles--products');
+    ps.setAttribute('aria-labelledby', 'ct-roles-title');
+    var ph = el('h2', 'ct-roles__title', CT.productsTitle || 'Find training by product');
+    ph.id = 'ct-roles-title';
+    ps.appendChild(ph);
+    ps.appendChild(el('p', 'ct-roles__lead', CT.productsLead || 'Pick a product to see its courses.'));
+    var pl = el('div', 'ct-roles__list');
+    pcards.forEach(function (c) {
+      var a = el('a', 'ct-role');
+      a.href = cardHref(c);
+      a.appendChild(iconImg(c.icon));
+      var pt = el('span', 'ct-role__text');
+      pt.appendChild(el('span', 'ct-role__name', c.title));
+      pt.appendChild(el('span', 'ct-role__count', countOf(cardCourses(c))));
+      a.appendChild(pt);
+      pl.appendChild(a);
+    });
+    ps.appendChild(pl);
+    var pAll = el('p', 'ct-roles__more');
+    var pba = el('a', 'ct-btn ct-btn--tertiary', 'Or browse everything (' + countOf(tiles) + ')');
+    pba.href = '#all';
+    pAll.appendChild(pba);
+    ps.appendChild(pAll);
+    front.appendChild(ps);
+  }
+
   /* Find training for your role (first, above the place to start: Merly, 26 Sept) */
-  var roles = ROLES.filter(function (r) { return roleCourses(r).length; });
+  var roles = CT.productsOn ? [] : ROLES.filter(function (r) { return roleCourses(r).length; });
   if (roles.length) {
     var rs = el('section', 'ct-roles' + (roles.length > 6 ? ' ct-roles--many' : ''));
     rs.setAttribute('aria-labelledby', 'ct-roles-title');
@@ -744,6 +924,28 @@ try {
 
   var featuredEl = host.querySelector('.ct-featured');
   host.insertBefore(front, featuredEl ? featuredEl.nextSibling : host.firstChild);
+
+  /* Product and Level filters right under the hero (23 Dec 2026). Picking one shows the
+     matching courses in place of the front door and Featured row; Clear filters brings
+     them back. The results are copies of every course, hidden until a filter is set. */
+  if (CT.productsOn) {
+    var results = el('div', 'ct-view__body ct-results');
+    results.hidden = true;
+    results.appendChild(gridOf(tiles));
+    var homeBar = filterBar(results, {}, {
+      onApply: function (on) {
+        results.hidden = !on;
+        front.style.display = on ? 'none' : '';
+        if (featuredEl) featuredEl.style.display = on ? 'none' : '';
+      }
+    });
+    if (homeBar) {
+      homeBar.classList.add('ct-filters__wrap--home');
+      results.insertBefore(homeBar.ctNone, results.firstChild);
+      host.insertBefore(results, host.firstChild);
+      host.insertBefore(homeBar, results);
+    }
+  }
 
   /* The hero's Browse courses button pointed at the full grid, now hidden. */
   var browse = document.querySelector('.ct-hero a[href="#catalog-courses"]');
